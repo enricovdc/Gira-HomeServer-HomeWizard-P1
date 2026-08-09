@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Build the deployable .hsl and the importable .hslz for module 20502.
 
-The Gira HSL3 SDK is proprietary and not part of this repository. Point the
-script at your local copy:
+The Gira HomeServer SDK is proprietary and not part of this repository.
+Point the script at your local copy:
 
-    GIRA_SDK_DIR   directory containing generator3.cpython-39.pyc and style.css
-                   (searched recursively, so the SDK root is fine)
+    GIRA_SDK_DIR   the unzipped SDK archive ("Gira HomeServer SDK Doku") or
+                   any directory containing generator3.cpython-39.pyc and
+                   style.css - both are searched recursively. Of the several
+                   style.css files in the SDK, the Help Template one is
+                   chosen; the doc_extra ones are doxygen stylesheets.
     PYTHON39       Python 3.9 interpreter for the generator bytecode
-                   (default: python3.9)
+                   (default: python3.9). Newer interpreters cannot load
+                   3.9 bytecode; "uv python install 3.9" provides one.
 
 Usage:
     python tools/build.py hsl     generate build/20502_p1_live_meter.hsl
