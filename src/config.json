@@ -97,7 +97,9 @@
       }
     ],
 
-    "timer": [
+    "stores": [],
+
+    "timers": [
       { "identifier": "Poll" }
     ],
 

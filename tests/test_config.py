@@ -17,9 +17,11 @@ SOURCE = (REPO / "src" / "hsl3_20502_p1_live_meter.py").read_text(
 )
 
 
-def test_record_5000_field_count_is_20():
-    fields = 4 + len(CONFIG["inputs"]) + 1 + len(CONFIG["outputs"]) + 1
-    assert fields == 20
+def test_record_5000_field_count():
+    # HSL2-era layout plus the two trailing 0 fields the HSL3 generator emits;
+    # verified against actual generator3 output
+    fields = 4 + len(CONFIG["inputs"]) + 1 + len(CONFIG["outputs"]) + 1 + 2
+    assert fields == 22
 
 
 def test_no_pipe_or_quote_in_any_label():
@@ -61,7 +63,7 @@ def test_input_identifiers_match_source():
 
 def test_timer_identifiers_match_source():
     used = set(re.findall(r'(?:set_timer|timer\.changed)\("(\w+)"', SOURCE))
-    declared = {timer["identifier"] for timer in CONFIG["timer"]}
+    declared = {timer["identifier"] for timer in CONFIG["timers"]}
     assert used == declared
 
 

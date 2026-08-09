@@ -30,10 +30,11 @@ BUILD = REPO / "build"
 HSL = BUILD / f"{NAME}.hsl"
 HSLZ = BUILD / f"{NAME}.hslz"
 
-# 5000|"cat\name"|remanent|n_in|labels...|n_out|labels...|"version"
+# 5000|"cat\name"|remanent|n_in|labels...|n_out|labels...|"version"|0|0
+# The HSL3 generator appends two trailing 0 fields to the HSL2-era layout.
 N_INPUTS = 4
 N_OUTPUTS = 10
-EXPECTED_5000_FIELDS = 4 + N_INPUTS + 1 + N_OUTPUTS + 1
+EXPECTED_5000_FIELDS = 4 + N_INPUTS + 1 + N_OUTPUTS + 1 + 2
 
 
 def die(message):
@@ -54,7 +55,10 @@ def find_in_sdk(filename):
     matches = sorted(root.rglob(filename))
     if not matches:
         die(f"{filename} not found anywhere under {root}")
-    return matches[0]
+    # The SDK ships several style.css files; the help pages pair with the
+    # one in "Help Template", not the doxygen stylesheets in doc_extra/
+    preferred = [m for m in matches if "Help Template" in str(m)]
+    return (preferred or matches)[0]
 
 
 def build_hsl():
@@ -79,16 +83,25 @@ def check_hsl():
     if not HSL.is_file():
         die(f"{HSL} not found - run 'python tools/build.py hsl' first")
     for line in HSL.read_text(encoding="iso-8859-15").splitlines():
-        if line.startswith("5000|"):
-            fields = line.split("|")
-            if len(fields) != EXPECTED_5000_FIELDS:
-                die(
-                    f"record 5000 has {len(fields)} fields, expected "
-                    f"{EXPECTED_5000_FIELDS} - a label likely contains "
-                    '"|" or a quote'
-                )
-            print(f"record 5000 OK ({len(fields)} fields)")
-            return
+        if not line.startswith("5000|"):
+            continue
+        fields = line.split("|")
+        if len(fields) != EXPECTED_5000_FIELDS:
+            die(
+                f"record 5000 has {len(fields)} fields, expected "
+                f"{EXPECTED_5000_FIELDS} - a label likely contains "
+                '"|" or a quote'
+            )
+        # Structural check: counts embedded in the record must match, and
+        # every label must still be a complete quoted string
+        if fields[3] != str(N_INPUTS) or fields[4 + N_INPUTS] != str(N_OUTPUTS):
+            die("record 5000 input/output counts do not match the config")
+        labels = fields[4:4 + N_INPUTS] + fields[5 + N_INPUTS:5 + N_INPUTS + N_OUTPUTS]
+        for label in labels:
+            if not (label.startswith('"') and label.endswith('"') and len(label) > 1):
+                die(f"corrupt label field in record 5000: {label}")
+        print(f"record 5000 OK ({len(fields)} fields, {len(labels)} labels)")
+        return
     die("no record 5000 found in the .hsl")
 
 
