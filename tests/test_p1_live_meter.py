@@ -61,6 +61,10 @@ def test_three_phase_currents_derived_from_power(make_module):
     assert fw.outputs["PowerTotal"] == 3005.0
     assert fw.outputs["MonthlyPeak"] == 4200.0
 
+    worst = max(fw.outputs["CurrentL1"], fw.outputs["CurrentL2"], fw.outputs["CurrentL3"])
+    assert worst == fw.outputs["CurrentL3"]
+    assert b"worst phase 9.1 A" in fw.outputs["Status"]
+
 
 def test_single_phase_total_published_on_l1(make_module):
     lm, fw = make_module()
@@ -70,6 +74,19 @@ def test_single_phase_total_published_on_l1(make_module):
     assert fw.outputs["PowerL2"] == 0.0
     assert fw.outputs["PowerL3"] == 0.0
     assert fw.outputs["CurrentL1"] == pytest.approx(2.0)
+    assert fw.outputs["CurrentL2"] == 0.0
+    assert fw.outputs["CurrentL3"] == 0.0
+
+
+def test_total_only_payload_lands_on_l1_with_nominal_voltage(make_module):
+    # A payload with nothing but active_power_w: no per-phase power, no voltage
+    lm, fw = make_module()
+    poll(lm, {"active_power_w": 690.0})
+
+    assert fw.outputs["PowerL1"] == 690.0
+    assert fw.outputs["PowerL2"] == 0.0
+    assert fw.outputs["PowerL3"] == 0.0
+    assert fw.outputs["CurrentL1"] == pytest.approx(3.0)  # 690 / 230 nominal
     assert fw.outputs["CurrentL2"] == 0.0
     assert fw.outputs["CurrentL3"] == 0.0
 
@@ -159,12 +176,20 @@ def test_recovery_resets_fail_count_and_resumes_heartbeat(make_module):
     assert fw.outputs["Heartbeat"] == 1
 
 
-def test_non_dict_response_is_an_error(make_module):
+def test_non_dict_response_is_an_error_and_values_are_held(make_module):
     lm, fw = make_module()
+    poll(lm, THREE_PHASE)
+    log_before = len(fw.output_log)
+
     poll(lm, [1, 2, 3])
+
     assert lm.fail_count == 1
     assert b"Poll failed" in fw.outputs["Status"]
     assert lm.poll_running is False
+    value_writes = [k for k, _ in fw.output_log[log_before:] if k != "Status"]
+    assert value_writes == []
+    assert fw.outputs["CurrentL3"] == pytest.approx(9.14)
+    assert fw.outputs["Heartbeat"] == 1
 
 
 # ----------------------------------------------------------------------
