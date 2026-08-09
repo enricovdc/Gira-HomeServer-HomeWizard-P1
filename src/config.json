@@ -1,0 +1,110 @@
+{
+  "module": {
+    "id": "20502",
+    "context": "vandecraats.energy",
+    "category": "Custom modules\\Energy\\P1 live meter",
+    "name": "P1 live meter",
+    "version": "1.0",
+    "hsl_filename": "20502_p1_live_meter.hsl",
+
+    "inputs": [
+      {
+        "type": "number",
+        "identifier": "Trigger",
+        "init_value": 0,
+        "label": "Trigger - poll now"
+      },
+      {
+        "type": "string",
+        "identifier": "Url",
+        "init_value": "http://p1meter.local/api/v1/data",
+        "label": "Url - local meter endpoint"
+      },
+      {
+        "type": "number",
+        "identifier": "PollSeconds",
+        "init_value": 2,
+        "label": "PollSeconds - interval 1 to 60"
+      },
+      {
+        "type": "number",
+        "identifier": "NominalVoltage",
+        "init_value": 230,
+        "label": "NominalVoltage - fallback in volt"
+      }
+    ],
+
+    "outputs": [
+      {
+        "type": "number",
+        "identifier": "CurrentL1",
+        "init_value": 0,
+        "label": "CurrentL1 - derived current phase 1 in A"
+      },
+      {
+        "type": "number",
+        "identifier": "CurrentL2",
+        "init_value": 0,
+        "label": "CurrentL2 - derived current phase 2 in A"
+      },
+      {
+        "type": "number",
+        "identifier": "CurrentL3",
+        "init_value": 0,
+        "label": "CurrentL3 - derived current phase 3 in A"
+      },
+      {
+        "type": "number",
+        "identifier": "PowerL1",
+        "init_value": 0,
+        "label": "PowerL1 - power phase 1 in W"
+      },
+      {
+        "type": "number",
+        "identifier": "PowerL2",
+        "init_value": 0,
+        "label": "PowerL2 - power phase 2 in W"
+      },
+      {
+        "type": "number",
+        "identifier": "PowerL3",
+        "init_value": 0,
+        "label": "PowerL3 - power phase 3 in W"
+      },
+      {
+        "type": "number",
+        "identifier": "PowerTotal",
+        "init_value": 0,
+        "label": "PowerTotal - net power in W, negative is export"
+      },
+      {
+        "type": "number",
+        "identifier": "MonthlyPeak",
+        "init_value": 0,
+        "label": "MonthlyPeak - meter reported peak in W"
+      },
+      {
+        "type": "number",
+        "identifier": "Heartbeat",
+        "init_value": 0,
+        "label": "Heartbeat - drives the watchdog"
+      },
+      {
+        "type": "string",
+        "identifier": "Status",
+        "init_value": "",
+        "label": "Status - readable state"
+      }
+    ],
+
+    "stores": [],
+
+    "timers": [
+      { "identifier": "Poll" }
+    ],
+
+    "scripts": [
+      { "filename": "hsl3_20502_p1_live_meter.py" }
+    ]
+  }
+}

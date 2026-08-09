@@ -1,0 +1,294 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN">
+<html>
+    <head>
+        <link rel="stylesheet" href="style.css">
+        <title>Logic - P1 live meter</title>
+        <style>
+            body { background: none; }
+        </style>
+        <meta http-equiv="Content-Type" content="text/html;charset=utf-8">
+    </head>
+    <body>
+        <div class="top-title">P1 live meter</div>
+        <div class="nav">
+            <a href="javascript:history.back()">Back</a> /
+            <a href="javascript:history.forward()">Forward</a> |
+            <a href="hlpsearch.html">Search</a> |
+            <a href="index.html">Help</a> /
+            <a href="logic.html">Logic</a> / P1 live meter
+        </div>
+
+        <div class="index">
+            <div class="index-title"><a id="doc_index_1_"></a>Contents</div>
+            <div class="t-line">
+                <div class="t-chapter"><a href="#auto_index_anchor_1_">1.</a></div>
+                <div class="t-text"><a href="#auto_index_anchor_1_">Description</a></div>
+            </div>
+            <div class="t-line">
+                <div class="t-chapter"><a href="#auto_index_anchor_2_">2.</a></div>
+                <div class="t-text"><a href="#auto_index_anchor_2_">Inputs</a></div>
+            </div>
+            <div class="t-line">
+                <div class="t-chapter"><a href="#auto_index_anchor_3_">3.</a></div>
+                <div class="t-text"><a href="#auto_index_anchor_3_">Outputs</a></div>
+            </div>
+            <div class="t-line">
+                <div class="t-chapter"><a href="#auto_index_anchor_4_">4.</a></div>
+                <div class="t-text"><a href="#auto_index_anchor_4_">Other</a></div>
+            </div>
+            <div class="t-line">
+                <div class="t-chapter"><a href="#auto_index_anchor_6_">5.</a></div>
+                <div class="t-text"><a href="#auto_index_anchor_6_">Building the budget</a></div>
+            </div>
+        </div>
+
+        <div class="content">
+
+            <div class="topic">
+                <h2 class="t-line">
+                    <a id="auto_index_anchor_1_"></a>
+                    <span class="t-chapter">1.</span>
+                    <span class="t-text">Description</span>
+                </h2>
+                <div class="descr">
+                    Reads a HomeWizard P1 meter over its local API and publishes the
+                    figures a peak control loop needs. The module makes no decisions.
+                    Comparison, shed level and load priorities are built with standard
+                    blocks in the graphical logic editor.
+                    <br><br>
+                    Current per phase is derived from the per phase power rather than
+                    read directly. The meter does expose a current field, but it
+                    reports whole amperes, so 3.4 A and 4.4 A are indistinguishable.
+                    Deriving from power gives tenths, which is the resolution a
+                    control loop needs.
+                    <br><br>
+                    Values are never averaged or smoothed. A peak loop needs the
+                    instantaneous figure, and any filtering belongs in the logic that
+                    consumes it.
+                </div>
+
+                <div class="alert-box ibox-warn">
+                    <div class="box-title">Important</div>
+                    <div class="box-text">
+                        <div class="descr">
+                            Connect the output Heartbeat to block 9031 Watchdog.
+                            On a failed poll the module holds the last known values and
+                            only the heartbeat stops, so the watchdog is the single
+                            signal telling your logic the data is no longer live.
+                            <br><br>
+                            Treat that condition as do not shed. The fuse protects the
+                            installation anyway, and a house that switches everything
+                            off because a meter is offline is worse than a tripped fuse.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert-box ibox-hint">
+                    <div class="box-title">Note</div>
+                    <div class="box-text">
+                        <div class="descr">
+                            The API omits any data point that is null or unavailable, so
+                            a single phase meter has no L2 and L3 at all. Missing fields
+                            are treated as zero, never as an error. When only a total is
+                            reported and no per phase values, the total is published on
+                            phase 1.
+                            <br><br>
+                            Polling faster than the smart meter sends telegrams buys
+                            nothing. One or two seconds is the useful range.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="t-line">
+                <a id="auto_index_anchor_2_"></a>
+                <span class="t-chapter">2.</span>
+                <span class="t-text">Inputs</span>
+            </h2>
+            <div>
+                <table class="table-in">
+                    <tr>
+                        <th class="io-nr center">No.</th>
+                        <th class="io-name">Name</th>
+                        <th class="io-init center">Initialisation</th>
+                        <th class="io-descr">Description</th>
+                    </tr>
+                    <tr>
+                        <td class="io-nr input center">1</td>
+                        <td class="io-name">Trigger - poll now</td>
+                        <td class="io-init center">0</td>
+                        <td class="io-descr"><div class="descr">Any change starts an immediate poll. The cyclic timer keeps running independently.</div></td>
+                    </tr>
+                    <tr>
+                        <td class="io-nr input center">2</td>
+                        <td class="io-name">Url - local meter endpoint</td>
+                        <td class="io-init string center">&quot;http://p1meter.local/api/v1/data&quot;</td>
+                        <td class="io-descr"><div class="descr">Full URL of the local data endpoint. Leave empty for the default. Use the IP address rather than a host name if name resolution on the HomeServer is unreliable.</div></td>
+                    </tr>
+                    <tr>
+                        <td class="io-nr input center">3</td>
+                        <td class="io-name">PollSeconds - interval 1 to 60</td>
+                        <td class="io-init center">2</td>
+                        <td class="io-descr"><div class="descr">Polling interval. Clamped to the range 1 to 60. A poll is skipped while a previous request is still running, so a slow meter cannot pile up threads.</div></td>
+                    </tr>
+                    <tr>
+                        <td class="io-nr input center">4</td>
+                        <td class="io-name">NominalVoltage - fallback in volt</td>
+                        <td class="io-init center">230</td>
+                        <td class="io-descr"><div class="descr">Used to derive current when the meter reports no voltage. Values outside 100 to 300 are ignored and 230 is used.</div></td>
+                    </tr>
+                </table>
+            </div>
+
+            <h2 class="t-line">
+                <a id="auto_index_anchor_3_"></a>
+                <span class="t-chapter">3.</span>
+                <span class="t-text">Outputs</span>
+            </h2>
+            <div>
+                <table class="table-out">
+                    <tr>
+                        <th class="io-nr center">No.</th>
+                        <th class="io-name">Name</th>
+                        <th class="io-init center">Initialisation</th>
+                        <th class="o-sbc center">SBC</th>
+                        <th class="io-descr">Description</th>
+                    </tr>
+                    <tr>
+                        <td class="io-nr output center">1</td>
+                        <td class="io-name">CurrentL1 - derived current phase 1 in A</td>
+                        <td class="io-init center">0</td>
+                        <td class="o-sbc center">sbc</td>
+                        <td class="io-descr"><div class="descr">Absolute current, two decimals. Export shows as a positive current because a fuse does not care about direction.</div></td>
+                    </tr>
+                    <tr>
+                        <td class="io-nr output center">2</td>
+                        <td class="io-name">CurrentL2 - derived current phase 2 in A</td>
+                        <td class="io-init center">0</td>
+                        <td class="o-sbc center">sbc</td>
+                        <td class="io-descr"><div class="descr">Zero on a single phase connection.</div></td>
+                    </tr>
+                    <tr>
+                        <td class="io-nr output center">3</td>
+                        <td class="io-name">CurrentL3 - derived current phase 3 in A</td>
+                        <td class="io-init center">0</td>
+                        <td class="o-sbc center">sbc</td>
+                        <td class="io-descr"><div class="descr">Zero on a single phase connection.</div></td>
+                    </tr>
+                    <tr>
+                        <td class="io-nr output center">4</td>
+                        <td class="io-name">PowerL1 - power phase 1 in W</td>
+                        <td class="io-init center">0</td>
+                        <td class="o-sbc center">sbc</td>
+                        <td class="io-descr"><div class="descr">Signed. Negative means export on that phase.</div></td>
+                    </tr>
+                    <tr>
+                        <td class="io-nr output center">5</td>
+                        <td class="io-name">PowerL2 - power phase 2 in W</td>
+                        <td class="io-init center">0</td>
+                        <td class="o-sbc center">sbc</td>
+                        <td class="io-descr"><div class="descr">Signed.</div></td>
+                    </tr>
+                    <tr>
+                        <td class="io-nr output center">6</td>
+                        <td class="io-name">PowerL3 - power phase 3 in W</td>
+                        <td class="io-init center">0</td>
+                        <td class="o-sbc center">sbc</td>
+                        <td class="io-descr"><div class="descr">Signed.</div></td>
+                    </tr>
+                    <tr>
+                        <td class="io-nr output center">7</td>
+                        <td class="io-name">PowerTotal - net power in W, negative is export</td>
+                        <td class="io-init center">0</td>
+                        <td class="o-sbc center">sbc</td>
+                        <td class="io-descr"><div class="descr">Net power over the whole connection, as reported by the meter.</div></td>
+                    </tr>
+                    <tr>
+                        <td class="io-nr output center">8</td>
+                        <td class="io-name">MonthlyPeak - meter reported peak in W</td>
+                        <td class="io-init center">0</td>
+                        <td class="o-sbc center">sbc</td>
+                        <td class="io-descr"><div class="descr">Highest quarter hour average of the current month, taken from the meter. Useful as an independent cross check on your own peak logging.</div></td>
+                    </tr>
+                    <tr>
+                        <td class="io-nr output center">9</td>
+                        <td class="io-name">Heartbeat - drives the watchdog</td>
+                        <td class="io-init center">0</td>
+                        <td class="o-sbc center">sbc</td>
+                        <td class="io-descr"><div class="descr">Toggles between 0 and 1 on every successful poll. Stops on failure. Feed block 9031 Watchdog with a time of about ten times the poll interval.</div></td>
+                    </tr>
+                    <tr>
+                        <td class="io-nr output center">10</td>
+                        <td class="io-name">Status - readable state</td>
+                        <td class="io-init string center">&quot;&quot;</td>
+                        <td class="o-sbc center">sbc</td>
+                        <td class="io-descr"><div class="descr">Worst phase current when healthy, failure count and reason when not. Suitable for the visualisation.</div></td>
+                    </tr>
+                </table>
+                <div class="small">s = send, sbc = send on change</div>
+            </div>
+
+            <h2 class="t-line">
+                <a id="auto_index_anchor_4_"></a>
+                <span class="t-chapter">4.</span>
+                <span class="t-text">Other</span>
+            </h2>
+            <table class="table-logic-info">
+                <tr><th>Recalculation at start:</th><td>yes</td></tr>
+                <tr><th>Node is retentive:</th><td>no</td></tr>
+                <tr><th>Internal designation:</th><td>20502</td></tr>
+                <tr><th>Category:</th><td>Custom modules - Energy - P1 live meter</td></tr>
+            </table>
+
+            <div class="topic">
+                <h2 class="t-line">
+                    <a id="auto_index_anchor_6_"></a>
+                    <span class="t-chapter">5.</span>
+                    <span class="t-text">Building the budget</span>
+                </h2>
+                <div class="descr">
+                    The intended follow on logic, using standard blocks only.
+                </div>
+                <div class="xhtml">
+                    <table>
+                        <tr>
+                            <th>Step</th>
+                            <th>Block</th>
+                            <th>Setting</th>
+                        </tr>
+                        <tr>
+                            <td>Worst phase, part 1</td>
+                            <td>9055 Maximum value, comparing</td>
+                            <td>CurrentL1 against CurrentL2</td>
+                        </tr>
+                        <tr>
+                            <td>Worst phase, part 2</td>
+                            <td>9055 Maximum value, comparing</td>
+                            <td>result against CurrentL3</td>
+                        </tr>
+                        <tr>
+                            <td>Headroom</td>
+                            <td>9036 Subtraction</td>
+                            <td>Limit minus worst phase, Limit as a fixed value on the pin</td>
+                        </tr>
+                        <tr>
+                            <td>Data alive</td>
+                            <td>9031 Watchdog</td>
+                            <td>on Heartbeat, about ten times the poll interval</td>
+                        </tr>
+                    </table>
+                    <div class="descr">
+                        Set Limit a few amperes below the fuse rating. For a 3 x 25 A
+                        connection use 22. The margin covers meter delay and the fact
+                        that a fuse trips on a curve, not on a number.
+                        <br><br>
+                        The worst phase governs, never the total. A 20 A load on one
+                        phase with the others idle trips that fuse while the total
+                        still looks harmless.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </body>
+</html>
