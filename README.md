@@ -66,13 +66,15 @@ Full documentation: [help/log20502.html](help/log20502.html).
 ```
 src/       hsl3_20502_p1_live_meter.py + config.json (HSL3 generator config)
 help/      log20502.html (Experte help page, EN)
+dist/      ready-built 20502_p1_live_meter.hsl and .hslz
 tests/     pytest suite with an HSL3 framework stub — no HomeServer needed
 tools/     build.py — generates the .hsl and packages the .hslz
 ```
 
 ## Installing
 
-Import the packaged `.hslz` in Experte via **Logikbausteine → Importieren**.
+Import [`dist/20502_p1_live_meter.hslz`](dist/20502_p1_live_meter.hslz) in
+Experte via **Logikbausteine → Importieren**.
 The module appears under *Custom modules → Energy → P1 live meter*.
 
 LBS number 20502 is in the third-party range (20000+). Register it on the
