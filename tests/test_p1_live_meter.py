@@ -107,10 +107,10 @@ def test_out_of_range_voltage_falls_back_to_nominal(make_module):
 
 def test_monthly_peak_typo_and_corrected_spelling(make_module):
     lm, fw = make_module()
-    poll(lm, {"monthly_power_peak_w": 1234.5})
+    poll(lm, {"active_power_w": 0, "monthly_power_peak_w": 1234.5})
     assert fw.outputs["MonthlyPeak"] == 1234.5
 
-    poll(lm, {"montly_power_peak_w": 999.0})
+    poll(lm, {"active_power_w": 0, "montly_power_peak_w": 999.0})
     assert fw.outputs["MonthlyPeak"] == 999.0
 
 
@@ -190,6 +190,33 @@ def test_non_dict_response_is_an_error_and_values_are_held(make_module):
     assert value_writes == []
     assert fw.outputs["CurrentL3"] == pytest.approx(9.14)
     assert fw.outputs["Heartbeat"] == 1
+
+
+@pytest.mark.parametrize("payload", [
+    {},
+    {"wifi_ssid": "home", "wifi_strength": 80},
+    {"active_power_w": None, "active_voltage_l1_v": 230.0},
+])
+def test_answer_without_power_is_a_failed_poll(make_module, payload):
+    # The P1 meter is online, but gets nothing from the smart meter. 0 A would
+    # look like a completely free connection.
+    lm, fw = make_module()
+    poll(lm, THREE_PHASE)
+    log_before = len(fw.output_log)
+
+    poll(lm, payload)
+
+    assert [k for k, _ in fw.output_log[log_before:]] == ["Status"]
+    assert b"no power data" in fw.outputs["Status"]
+    assert fw.outputs["Heartbeat"] == 1
+    assert fw.outputs["CurrentL3"] == pytest.approx(9.14)
+
+
+def test_real_zero_power_is_a_successful_poll(make_module):
+    lm, fw = make_module()
+    poll(lm, {"active_power_w": 0})
+    assert fw.outputs["Heartbeat"] == 1
+    assert fw.outputs["CurrentL1"] == 0.0
 
 
 # ----------------------------------------------------------------------

@@ -12,6 +12,9 @@ The module makes **no decisions**. Comparison, shed level and load priorities
 are built with standard blocks in the graphical logic editor — see
 "Building the budget" in the [help page](help/log20502.html).
 
+How this module fits with the others, with worksheets for the logic editor:
+[Energy management on the Gira HomeServer](https://github.com/enricovdc/Gira-Homeserver-Energy-Management).
+
 ## Why current is derived instead of read
 
 The API does expose `active_current_l1_a`, but the smart meter reports whole
@@ -31,7 +34,7 @@ figure, and any filtering belongs in the logic that consumes it.
 
 On a failed poll the module holds the last known values and only the
 **Heartbeat** output stops toggling. Connect Heartbeat to block **9031
-Watchdog** (time ≈ 10 × poll interval); that watchdog is the single signal
+Watchdog** (30 seconds at the default 2 second poll); that watchdog is the single signal
 telling your logic the data is no longer live.
 
 Treat that condition as **do not shed**. The fuse protects the installation
@@ -61,8 +64,11 @@ Full documentation: [help/log20502.html](help/log20502.html).
 ### HomeWizard API notes
 
 - The API omits any data point that is null or unavailable; a single-phase
-  meter simply has no L2/L3. Missing fields are zero, never an error. When
-  only a total is reported, it is published on phase 1.
+  meter simply has no L2/L3. A missing field is zero. When only a total is
+  reported, it is published on phase 1.
+- An answer without any power field counts as a failed poll: the P1 meter is
+  online but gets no data from the smart meter, and 0 A would look like a
+  completely free connection.
 - The v1 API's monthly peak field is spelled `montly_power_peak_w` (sic);
   the module accepts both the typo and the corrected spelling.
 
@@ -77,6 +83,10 @@ tools/     build.py — generates the .hsl and packages the .hslz
 ```
 
 ## Installing
+
+First enable the local API in the HomeWizard Energy app: **Settings → Meters →
+your meter → Local API**. Without it every poll fails. Give the meter a fixed
+IP address in your router and use that in `Url`.
 
 Import [`dist/20502_p1_live_meter.hslz`](dist/20502_p1_live_meter.hslz) in
 Experte via **Logikbausteine → Importieren**.

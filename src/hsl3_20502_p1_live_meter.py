@@ -20,8 +20,11 @@ That yields tenths of an ampere, which is the resolution a control loop needs.
 Missing fields are normal
 -------------------------
 The API omits any data point that is null or unavailable, so a single phase
-meter simply has no L2 and L3. A missing field is treated as zero, never as an
-error.
+meter simply has no L2 and L3. A single missing field is treated as zero.
+
+A response without any power figure is different: the P1 meter answers, but it
+gets no data from the smart meter. Zero would then read as a completely free
+connection, so this counts as a failed poll.
 
 Fail behaviour
 --------------
@@ -141,6 +144,10 @@ class LogicModule:
             self._handle_error("Response is not a JSON object")
             return
 
+        if not self._has_power(data):
+            self._handle_error("no power data from the smart meter")
+            return
+
         power_total = self._number(data, ("active_power_w",))
         power = [
             self._number(data, ("active_power_l1_w",)),
@@ -207,6 +214,17 @@ class LogicModule:
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+
+    def _has_power(self, data):
+        """True when at least one power field holds a number."""
+        for key in ("active_power_w", "active_power_l1_w",
+                    "active_power_l2_w", "active_power_l3_w"):
+            try:
+                float(data.get(key))
+                return True
+            except (TypeError, ValueError):
+                continue
+        return False
 
     def _number(self, data, keys):
         """First key present in the payload, or zero. Missing fields are
